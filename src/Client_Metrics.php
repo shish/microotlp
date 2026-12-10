@@ -221,6 +221,54 @@ trait Client_Metrics
     }
 
     /**
+     * Log a single non-negative value as an exponential histogram with one
+     * observation. Bucket i covers (2^(i/2^scale), 2^((i+1)/2^scale)], so the
+     * value is placed in the bucket containing it.
+     *
+     * @param array<string, mixed> $metadata
+     * @param array<string, mixed> $attributes
+     */
+    public function logExponentialHistogramValue(
+        string $name,
+        int|float $value,
+        int $scale = 8,
+        ?string $unit = null,
+        ?string $description = null,
+        array $metadata = [],
+        array $attributes = [],
+    ): void {
+        if ($value < 0) {
+            throw new \InvalidArgumentException("Exponential histogram values must be non-negative, got $value");
+        }
+
+        if ($value == 0) {
+            $zeroCount = 1;
+            $positive = ["offset" => 0, "bucketCounts" => []];
+        } else {
+            $zeroCount = 0;
+            // Rounding absorbs float error, so exact powers of 2 land in the right bucket
+            $index = (int)ceil(round(log($value, 2) * 2 ** $scale, 9)) - 1;
+            $positive = ["offset" => $index, "bucketCounts" => [1]];
+        }
+
+        $this->logExponentialHistogram(
+            $name,
+            1,                  // count
+            $value,             // sum
+            $scale,
+            $zeroCount,
+            $positive,
+            $value,             // min
+            $value,             // max
+            0,                  // zeroThreshold
+            $unit,
+            $description,
+            $metadata,
+            $attributes,
+        );
+    }
+
+    /**
      * @param array<string, mixed> $metadata
      * @param array<string, Gauge|Sum|Histogram|ExponentialHistogram> $metric
      */

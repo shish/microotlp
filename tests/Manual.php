@@ -29,6 +29,7 @@ $s1 = $c->startSpan("MicroOTLP Manual Test", ["my.span.attr" => "some value"]);
 usleep(100_000);
 
 $c->logCounter("my.counter", 42);
+$s2Start = microtime(true);
 $s2 = $c->startSpan("First subspan", ["my.span.attr" => "some value"]);
 
 usleep(100_000);
@@ -49,6 +50,7 @@ $c->logCounter("my.counter", 63);
 usleep(100_000);
 
 $s2->end();
+$c->logExponentialHistogramValue("my.exp.subspan.duration", (microtime(true) - $s2Start) * 1000, unit: Units::MILLISECONDS, description: "Duration of the first subspan");
 
 usleep(20_000);
 
