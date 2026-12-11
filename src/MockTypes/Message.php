@@ -13,8 +13,22 @@ class Message implements \JsonSerializable
     {
     }
 
+    /**
+     * OTLP/JSON rules: unset fields are omitted rather than null, and
+     * uint64/fixed64 fields (the *UnixNano timestamps) are decimal strings.
+     */
     public function jsonSerialize(): mixed
     {
-        return $this->props;
+        $out = [];
+        foreach ($this->props as $key => $value) {
+            if ($value === null) {
+                continue;
+            }
+            if (str_ends_with($key, 'UnixNano') && is_int($value)) {
+                $value = (string)$value;
+            }
+            $out[$key] = $value;
+        }
+        return $out;
     }
 }

@@ -39,14 +39,17 @@ class SpanBuilder
         $this->id = strtoupper(bin2hex(random_bytes(8)));
         $this->attributes = $attributes;
 
+        $parentId = $this->client->spanStack
+            ? end($this->client->spanStack)->id
+            : $this->client->spanId;
+
         $this->span = new Span([
             "traceId" => Client::encodeId($this->client->traceId),
             "spanId" => Client::encodeId($this->id),
-            "parentSpanId" => Client::encodeId(
-                $this->client->spanStack
-                    ? end($this->client->spanStack)->id
-                    : $this->client->spanId
-            ),
+            // A root span has no parent; the all-zero default means "unset"
+            "parentSpanId" => $parentId === '0000000000000000'
+                ? null
+                : Client::encodeId($parentId),
             "name" => $name,
             "startTimeUnixNano" => $startTime ?? $this->client->time(),
             "kind" => $kind ?? ($this->client->spanStack
