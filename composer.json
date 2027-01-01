@@ -48,7 +48,7 @@
         "analyse-ci": "phpstan analyse --error-format=github",
         "analyse": "phpstan analyse --error-format=raw | sed -E 's/:([0-9]+):/:\\1 /'",
         "test-coverage": "php -d xdebug.mode=coverage vendor/bin/phpunit",
-        "test": "vendor/bin/phpunit --no-cover"
+        "test": "phpunit --no-coverage"
     },
     "config": {
         "allow-plugins": {
